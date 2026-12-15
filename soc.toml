@@ -3,12 +3,12 @@
 ["soc"]
 "name" = "sm8650"
 "description" = "Qualcomm SM8650"
-# Source for the board DTS inputs: Linux mainline (linux-msm) SM8650 device tree.
+# The shared SM8650 hardware description is derived from Linux mainline
+# arch/arm64/boot/dts/qcom/sm8650.dtsi at this reviewed commit. The official
+# vendor_boot DTB (Pineapple v2 SoC, DTB index 2) and the board overrides in
+# the device repository supply the board-specific resource evidence.
 "source_repository" = "https://github.com/torvalds/linux"
-# REQUIRED: replace with a reviewed 40-character commit of the source tree
-# that contains arch/arm64/boot/dts/qcom/sm8650.dtsi.
-"source_revision" = "REQUIRED_LINUX_COMMIT"
-
+"source_revision" = "741be8d29b7ed4f9410ff8e70589e93b816f150a"
 
 ["components"]
 # NOTE: no official Adreno750 component exists yet. ArmCpu/ArmDTPlatform cover

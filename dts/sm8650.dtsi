@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Derived from the SM8550 UniXNU dtsi and Linux mainline SM8650 device tree
-// (arch/arm64/boot/dts/qcom/sm8650.dtsi). Register bases match SM8550;
-// CPU topology is 1+5+2 (X4, 5x A720, 2x A520).
+// Shared SM8650 SoC description for NX769J and other SM8650 boards.
+// Derived from the SM8550 UniXNU dtsi, Linux mainline
+// arch/arm64/boot/dts/qcom/sm8650.dtsi (741be8d29b7ed4f9410ff8e70589e93b816f150a)
+// and the vendor_boot Pineapple v2 SoC DTB (DTB index 2, SHA-256
+// cf6d934481ab63ccbd9c59c65f0cce95e4fa7e824de6c7627eee82bc7fdb5d01).
+// CPU topology is 1+5+2 (X4, 5x A720, 2x A520). Peripheral clocks are
+// disabled by default; a board enables only what its drivers own.
 / {
     compatible = "qcom,sm8650";
     #address-cells = <2>;
@@ -38,6 +42,59 @@
             #address-cells = <0>;
             interrupt-controller;
             redistributor-stride = <0 0x40000>;
+        };
+
+        // Vendor DTB: /soc/clock-controller@100000, qcom,pineapple-gcc,
+        // 0x100000/0x1f4200. Linux calls the same controller qcom,sm8650-gcc.
+        gcc: clock-controller@100000 {
+            compatible = "qcom,sm8650-gcc", "qcom,pineapple-gcc", "syscon";
+            reg = <0 0x100000 0 0x1f4200>;
+            #clock-cells = <1>;
+            status = "disabled";
+        };
+
+        // Vendor DTB: /soc/apps-smmu@15000000, qcom,qsmmu-v500,
+        // 0x15000000/0x100000. The vendor interrupt list is board firmware
+        // data and is not copied into this shared description.
+        apps_smmu: apps-smmu@15000000 {
+            compatible = "qcom,qsmmu-v500";
+            reg = <0 0x15000000 0 0x100000>;
+            #iommu-cells = <2>;
+            status = "disabled";
+        };
+
+        // Vendor DTB: /soc/qcom,qupv3_2_geni_se@8c0000, 0x8c0000/0x2000,
+        // iommus = <&apps_smmu 0x423 0>; UART14 is serial@898000,
+        // SPI 461 (0x1cd), 0x898000/0x4000.
+        qup2: qcom,qupv3_2_geni_se@8c0000 {
+            compatible = "qcom,geni-se-qup";
+            reg = <0 0x8c0000 0 0x2000>;
+            iommus = <&apps_smmu 0x423 0>;
+            #address-cells = <2>;
+            #size-cells = <2>;
+            ranges;
+            status = "disabled";
+
+            qup_uart14: qcom,qup_uart@898000 {
+                compatible = "qcom,msm-geni-serial-hs", "qcom,geni-uart";
+                reg = <0 0x898000 0 0x4000>;
+                interrupts = <0 461 4 0>;
+                clocks = <&gcc 133>;
+                clock-names = "se-clk";
+                qcom,wakeup-byte = <0xfd>;
+                status = "disabled";
+            };
+        };
+
+        // Vendor DTB: /soc/clock-controller@aaf0000,
+        // qcom,pineapple-videocc-v2, 0xaaf0000/0x10000. Linux names the
+        // matching controller qcom,sm8650-videocc and reuses videocc-sm8550
+        // with the SM8650 PLL/rate data.
+        videocc: clock-controller@aaf0000 {
+            compatible = "qcom,sm8650-videocc", "qcom,pineapple-videocc-v2", "syscon";
+            reg = <0 0xaaf0000 0 0x10000>;
+            #clock-cells = <1>;
+            status = "disabled";
         };
 
         ufs: ufshc@1d84000 {
