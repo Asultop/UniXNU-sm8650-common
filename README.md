@@ -46,6 +46,7 @@ filenames and exports, and adds platform kits ported from
 | Files | Exports | Notes |
 | --- | --- | --- |
 | `Sm8650AppsSmmu.{h,c}` | `sm8650_apps_smmu_{pick,route,unroute}` | SMMU-500 context/ASID/stream-slot selection and rollback; base `0x15000000/0x100000` |
+| `Sm8650Gpu.h` | Shared A750 ABI facts | Chip ID `0x43051401`, 3 MiB GMEM at `0x01000000`, UCHE trap base, UBWC 4.0, highest bank bit 16, swizzle levels 2/3 and eight-channel macrotiles |
 | `Sm8650GeniUart.{h,c}` | `sm8650_geni_uart14_{source,vote}`, `sm8650_gcc_update32` | UART14 RCG at SPI 461, SID `0x423`, GPLL0-even 300 MHz |
 | `Sm8650Gcc.c` | `sm8650_apps_smmu_{lock,unlock}`, `sm8650_gcc_update32`, `sm8650_geni_uart14_vote` | IOKit-backed GCC votes and apps-SMMU serialization |
 | `Sm8650QupDma.{h,c}` | `sm8650_qup_dma_attach` | Caller supplies IOVA, buffer, table physical address and table pages; `SM8650_QUP_DMA_IOVA` is only a suggested base |
