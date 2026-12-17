@@ -58,6 +58,16 @@ tests and compile checks in `scripts/check-sm8650-platform.py`.
 
 ## Device tree
 
+The UFS host uses level-high SPI 265 (GIC INTID 297), apps-SMMU stream
+0x60 with mask 0, and the two-lane PHY at 0x1d80000. Boards using UFS
+enable `&ufs`, `&ufsphy` and `&apps_smmu` together. The format 2 ADT
+exports the IOMMU reference and its provider. The FDT carries
+`interrupts-extended`, the PHY link and the lane count. ShengUfs attaches
+INTID 297 through ArmCpu. Exporting a legacy `interrupt-parent` requires
+a matching GIC `AAPL,phandle` for XNU. The SM8650 Linux DTSI, NX769J
+vendor_boot DTB 2, ABL handoff and live Android tree agree on the IRQ,
+stream and PHY. Controller setup and completion mode belong to the driver.
+
 `dts/sm8650.dtsi` supplies the CPUs in MPIDR order 0, 0x100, ..., 0x700,
 PSCI, GICv3, UFS, UFS PHY, GPU, GMU, GPU SMMU, GCC, apps SMMU, QUP2 with UART14,
 and video CC. All shared peripheral nodes and UFS/GPU nodes are disabled by

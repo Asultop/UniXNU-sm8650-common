@@ -58,6 +58,7 @@
         // data and is not copied into this shared description.
         apps_smmu: apps-smmu@15000000 {
             compatible = "qcom,qsmmu-v500";
+            unixnu,adt-name = "apps-smmu";
             reg = <0 0x15000000 0 0x100000>;
             #iommu-cells = <2>;
             status = "disabled";
@@ -101,6 +102,13 @@
             compatible = "qcom,sm8650-ufshc";
             unixnu,adt-name = "ufshc";
             reg = <0 0x1d84000 0 0x3000>;
+            // ArmCpu owns completion. Keep the IRQ in the FDT until the
+            // ADT exporter can supply XNU's AAPL,phandle for the GIC.
+            interrupts-extended = <&gic 0 265 4 0>;
+            iommus = <&apps_smmu 0x60 0>;
+            phys = <&ufsphy>;
+            phy-names = "ufsphy";
+            lanes-per-direction = <2>;
             status = "disabled";
         };
 
@@ -108,6 +116,7 @@
             compatible = "qcom,sm8650-qmp-ufs-phy";
             unixnu,adt-name = "ufsphy";
             reg = <0 0x1d80000 0 0x2000>;
+            #phy-cells = <0>;
             status = "disabled";
         };
 
