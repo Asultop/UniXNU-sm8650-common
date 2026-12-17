@@ -62,6 +62,9 @@ struct sm8650_mdss_layout {
     uint32_t ctl_intf;           /* +0x0f4, PadDpuScanout.inc:920 */
     uint32_t ctl_fetch;          /* +0x0fc, PadDpuScanout.inc:921; per pipe 1 << (16 + i) */
     uint32_t ctl_dsc;            /* +0x0e8, PadDpuScanout.inc:921 */
+    /* CTL_FLUSH has one latch bit per fetch pipe. The fetch bitmap at +0x0fc
+     * uses bits 16+i; the flush bits are the firmware's pipe mask (0,1,2,18). */
+    uint32_t ctl_flush_bit[4];
     /* Per-pipe fetch block: size, origin, base, stride, format, pattern. */
     uint32_t vig_sz, vig_sxy, vig_adr, vig_str, vig_fmt, vig_pat; /* :930-932 */
     uint32_t lm_op;              /* +0x00, PadDpuScanout.inc:962 */
@@ -99,6 +102,10 @@ static inline struct sm8650_mdss_layout sm8650_mdss(void)
     l.ctl_intf = 0x0f4u;
     l.ctl_fetch = 0x0fcu;
     l.ctl_dsc = 0x0e8u;
+    l.ctl_flush_bit[0] = 1u << 0;
+    l.ctl_flush_bit[1] = 1u << 1;
+    l.ctl_flush_bit[2] = 1u << 2;
+    l.ctl_flush_bit[3] = 1u << 18;
     l.vig_sz = 0x00u;
     l.vig_sxy = 0x08u;
     l.vig_adr = 0x14u;
