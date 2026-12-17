@@ -2,8 +2,8 @@
 
 Shared Qualcomm SM8650 ("pineapple") support for UniXNU: CPU topology
 (2x Cortex-A520, 5x Cortex-A720, 1x Cortex-X4), GICv3, UFS, GPU/GMU resources,
-apps-SMMU, GCC, GENI UART14, QUP DMA and video clock controller operations, and
-the SM8650 XNU patch series.
+apps-SMMU, GCC, GENI UART14, QUP DMA, video clock controller, RPMh/SPMI and
+thermal-sensor resources, and the SM8650 XNU patch series.
 
 Device repositories keep board memory layout, firmware, power policy, display,
 touch, radios and packaging. They select this repository through
@@ -30,6 +30,12 @@ Official vendor DTB nodes used by the shared description:
 | `/soc/qcom,qupv3_2_geni_se@8c0000` | `reg = 0x8c0000/0x2000`; `iommus = <&apps_smmu 0x423 0>` |
 | `/soc/qcom,qupv3_2_geni_se@8c0000/qcom,qup_uart@898000` | `reg = 0x898000/0x4000`; GIC SPI 461 (`0x1cd`); wakeup byte `0xfd` |
 | `/soc/clock-controller@3d90000` | GPUCC `0x3d90000/0x9800`; GCC video branches at offsets `0x32004` (AHB), `0x32030` (XO), `0x32018` (AXI0/reset) |
+| `/soc/rsc@17a00000` | Three 64 KiB DRVs at `0x17a00000/0x17a10000/0x17a20000`; GIC SPIs 3, 4 and 5; DRV2 owns TCS offset `0xd00` |
+| `/soc/rsc@17a00000/drv@2` | HLOS BCM voter, `qcom,pineapple-rpmh-clk`, DCVS MC4/SH5 and the first active TCS |
+| `/soc/qcom,spmi@c42d000` | Version-7 arbiter windows `cnfg/core/chnls/obsrvr/intr`; GIC SPI 1; channel and EE 0 |
+| `/soc/qcom,spmi-debug@10b14000` | PMK8550, PM8550, four PM8550VS, PM8550B, PM8550VE, PMR735D and two PM8010 instances on SIDs 0-13 |
+| `/soc/qcom,cpufreq-hw` | Four EPSS domains at `0x17d91000` through `0x17d94000`; CPU domains 0,0,3,3,3,1,1,2 |
+| `/soc/tsens0@c228000`, `tsens1@c229000`, `tsens2@c22a000` | 15, 16 and 13 channels with paired TM/SROT windows |
 
 The Official and HyperOS4 vendor DTBs agree on these registers and compatibles.
 The vendor node name is `qcom,qup_uart@898000`; Linux names the same UART
@@ -51,6 +57,7 @@ filenames and exports, and adds platform kits ported from
 | `Sm8650Gcc.c` | `sm8650_apps_smmu_{lock,unlock}`, `sm8650_gcc_update32`, `sm8650_geni_uart14_vote` | IOKit-backed GCC votes and apps-SMMU serialization |
 | `Sm8650QupDma.{h,c}` | `sm8650_qup_dma_attach` | Caller supplies IOVA, buffer, table physical address and table pages; `SM8650_QUP_DMA_IOVA` is only a suggested base |
 | `Sm8650VideoCc.{h,c}` | `sm8650_video_cc_*` | SM8650 rates, PLL1 840 MHz, sleep CBCR `0x8150`, GCC size `0x1f4200` |
+| `Sm8650Mdss.h` | `sm8650_mdss()` | MDSS 0x0ae00000/0x84000 and DSI0 0x0ae94000/0x1000, the CTL/VIG/LM/INTF offsets and strides, MDP_HW_VERSION 0xa0000000, interface bits, DSI control mask, GCC display AHB at 0x127004 and the DISP_CC MDSS core CFG_GDSCR at 0xaf09004 with read-only liveness helpers |
 
 Register access goes through callback structures, so host tests run the
 production files against a register model. The NX769J repository carries the
@@ -70,10 +77,11 @@ stream and PHY. Controller setup and completion mode belong to the driver.
 
 `dts/sm8650.dtsi` supplies the CPUs in MPIDR order 0, 0x100, ..., 0x700,
 PSCI, GICv3, UFS, UFS PHY, GPU, GMU, GPU SMMU, GCC, apps SMMU, QUP2 with UART14,
-and video CC. All shared peripheral nodes and UFS/GPU nodes are disabled by
-default; the board enables and overrides what its drivers consume. Board GPU,
-GMU and GPU SMMU overrides remain in the device repository because the chip ID
-and board power windows are board-specific.
+video CC, TCSR mutex, IPCC, AOSS, RPMh RSC and DRV2, EPSS, TSENS and SPMI.
+The board enables the UFS, GPU and SPMI nodes that its drivers consume. Board GPU, GMU and GPU SMMU
+overrides remain in the device repository because the chip ID and board power
+windows are board-specific. The board also owns the PMIC population under the
+shared SPMI controller and any regulator configuration.
 
 ## Patches and line endings
 
