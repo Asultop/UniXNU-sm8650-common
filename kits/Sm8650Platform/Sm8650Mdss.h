@@ -35,8 +35,10 @@
 /* CBCR and CFG_GDSCR fields used by the read-only display handoff gate. */
 static inline int sm8650_mdss_ahb_live(uint32_t value)
 {
+    // CBCR bit 31 qualifies the field, bit 1 is HWCG and bit 2 is ARES.
+    // NX789J hakios_dada_dpu.c treats bit 1 as the live hardware gate.
     return value != 0xffffffffu && (value & (1u << 0)) != 0u &&
-           (!(value & (1u << 31)) || (value & (1u << 2)) != 0u);
+           (!(value & (1u << 31)) || (value & (1u << 1)) != 0u);
 }
 
 static inline int sm8650_mdss_core_live(uint32_t value)
