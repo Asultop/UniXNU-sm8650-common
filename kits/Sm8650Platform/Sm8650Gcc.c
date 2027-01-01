@@ -13,7 +13,8 @@
 static IOLock *gcc_lock;
 static IOLock *smmu_lock;
 static uint32_t uart14_initial_bus;
-static bool uart14_claimed;
+static volatile uint32_t *uart14_owner;
+static bool uart14_uncertain;
 static IOLock *get_gcc_lock(void) {
     IOLock *lock=__atomic_load_n(&gcc_lock,__ATOMIC_ACQUIRE);
     if(!lock) {
@@ -44,15 +45,35 @@ bool sm8650_gcc_update32(volatile uint32_t *reg,uint32_t clear,uint32_t set) {
 bool sm8650_geni_uart14_vote(volatile uint32_t *reg,bool enabled) {
     if(!reg)return false;
     IOLock *lock=get_gcc_lock();if(!lock)return false;
-    IOLockLock(lock);uint32_t value=*reg;
-    if(!enabled && !uart14_claimed){IOLockUnlock(lock);return true;}
-    if(enabled) {
-        if(!uart14_claimed){uart14_initial_bus=value&0xfu;uart14_claimed=true;}
-        value|=0x40fu;
-    } else {
+    IOLockLock(lock);
+    bool ok=false;
+    if(uart14_uncertain || (uart14_owner && uart14_owner!=reg)) goto out;
+    if(!enabled && !uart14_owner){ok=true;goto out;}
+
+    uint32_t value=*reg;
+    if(uart14_owner) {
+        // A second get is idempotent. Do not reclaim a lost engine or
+        // clear a different client's vote after uncertain readback.
+        if(value==UINT32_MAX || (value&0x40fu)!=0x40fu){uart14_uncertain=true;goto out;}
+        if(enabled){ok=true;goto out;}
         value&=~0x400u;
-        if(!(value&0x203f0u))value&=~(0xfu&~uart14_initial_bus);
+        // Keep the wrapper clocks for other QUP2 engines and IBI users.
+        if(!(value&(0x203f0u|(15u<<25)))) value&=~(0xfu&~uart14_initial_bus);
+    } else {
+        // Recheck SE6 under the same lock as the store, including after
+        // the caller waited for a WCN power reservation.
+        if(value&0x400u) goto out;
+        uart14_initial_bus=value&0xfu;
+        uart14_owner=reg;
+        value|=0x40fu;
     }
-    *reg=value;SM8650_DSB_SY();
-    bool ok=(*reg&0x40fu)==(value&0x40fu);IOLockUnlock(lock);return ok;
+    *reg=value;
+    SM8650_DSB_SY();
+    const uint32_t after=*reg;
+    ok=after!=UINT32_MAX && (after&0x40fu)==(value&0x40fu);
+    if(!ok) uart14_uncertain=true;
+    else if(!enabled) uart14_owner=NULL;
+out:
+    IOLockUnlock(lock);
+    return ok;
 }
